@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Selection Test Practice — MSc DS&AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F5FA;      /* cool light ground */
+    --card:#FFFFFF;
+    --ink:#221B33;        /* deep aubergine-black */
+    --muted:#6E6685;
+    --line:#DDD8EA;
+    --accent:#5B2C86;     /* UOM purple — matches the PDF */
+    --accent-soft:#EFE8F8;
+    --good:#1E7A4D;
+    --good-soft:#E3F3EA;
+    --bad:#B3352E;
+    --bad-soft:#F9E8E7;
+    --display:'Fraunces',Georgia,serif;
+    --body:'Public Sans',system-ui,-apple-system,sans-serif;
+    --mono:'Spline Sans Mono',ui-monospace,'Cascadia Code',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;min-height:100vh}
+  button{font-family:inherit;cursor:pointer}
+  a{color:var(--accent)}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px 80px}
+
+  /* ---------- header ---------- */
+  header{padding:28px 0 22px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand h1{font-family:var(--display);font-weight:700;font-size:1.45rem;letter-spacing:-.01em}
+  .brand p{color:var(--muted);font-size:.85rem;margin-top:2px}
+  .hdr-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{border:1.5px solid var(--ink);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:8px;font-weight:600;font-size:.88rem;transition:transform .08s ease, background .15s}
+  .btn:hover{background:var(--accent-soft)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#4A2370}
+  .btn:focus-visible,.opt:focus-visible,.txtin:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* ---------- start screen ---------- */
+  .start{padding:56px 0 30px;max-width:640px}
+  .start .eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  .start h2{font-family:var(--display);font-size:clamp(1.9rem,4.5vw,2.7rem);font-weight:700;line-height:1.12;margin:10px 0 14px}
+  .start p{color:var(--muted);margin-bottom:26px}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+  @media(max-width:600px){.modes{grid-template-columns:1fr}}
+  .mode{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:22px;text-align:left;transition:border-color .15s, transform .1s}
+  .mode:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .mode h3{font-size:1.05rem;margin-bottom:6px}
+  .mode .tag{font-family:var(--mono);font-size:.72rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+  .mode p{font-size:.87rem;color:var(--muted);margin:6px 0 0}
+  .best{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+
+  /* ---------- layout: quiz + live score rail ---------- */
+  .quiz-grid{display:grid;grid-template-columns:1fr 280px;gap:32px;padding-top:30px}
+  @media(max-width:840px){.quiz-grid{grid-template-columns:1fr}}
+
+  /* ---------- score rail (signature element) ---------- */
+  .rail{position:sticky;top:16px;align-self:start;background:var(--ink);color:#fff;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:16px}
+  @media(max-width:840px){.rail{position:static;order:-1;flex-direction:row;flex-wrap:wrap;align-items:center}}
+  .rail .score-big{font-family:var(--mono);font-size:2.6rem;font-weight:600;line-height:1}
+  .rail .score-big small{font-size:1rem;color:#B7A8D4}
+  .rail .score-lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:#B7A8D4}
+  .rail .timer{font-family:var(--mono);font-size:1.3rem;font-weight:600;color:#fff}
+  .rail .timer.low{color:#FF9A93}
+  .topics{display:flex;flex-direction:column;gap:8px;width:100%}
+  .t-row{font-size:.76rem}
+  .t-row .t-name{display:flex;justify-content:space-between;color:#CFC5E4;margin-bottom:3px;font-family:var(--mono)}
+  .t-bar{height:5px;background:#3D3060;border-radius:3px;overflow:hidden}
+  .t-fill{height:100%;background:#9F7DD6;border-radius:3px;width:0%;transition:width .3s ease}
+
+  /* ---------- questions ---------- */
+  .qcard{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:24px;margin-bottom:16px}
+  .qcard.correct{border-color:var(--good)}
+  .qcard.wrong{border-color:var(--bad)}
+  .q-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .q-num{font-family:var(--mono);font-size:.78rem;font-weight:600;color:var(--accent);letter-spacing:.08em}
+  .q-topic{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--paper);border:1px solid var(--line);padding:3px 9px;border-radius:20px}
+  .q-text{font-weight:600;white-space:pre-wrap;margin-bottom:14px}
+  .q-text code, .q-text.has-code{font-family:var(--mono);font-size:.86rem}
+  .code-block{font-family:var(--mono);font-size:.84rem;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0 14px;white-space:pre;overflow-x:auto;font-weight:500}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:11px 14px;font-size:.92rem;transition:border-color .12s, background .12s}
+  .opt:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+  .opt.right{border-color:var(--good);background:var(--good-soft);font-weight:600}
+  .opt.miss{border-color:var(--bad);background:var(--bad-soft)}
+  .opt:disabled{cursor:default}
+  .txt-row{display:flex;gap:8px}
+  .txtin{flex:1;border:1.5px solid var(--line);border-radius:9px;padding:11px 14px;font-size:.95rem;font-family:var(--mono);background:var(--card);color:var(--ink)}
+  .txtin:disabled{background:var(--paper)}
+  .explain{margin-top:12px;padding:12px 14px;border-radius:9px;font-size:.87rem;background:var(--paper);border:1px solid var(--line);display:none}
+  .explain.show{display:block}
+  .explain b{font-family:var(--mono);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
+  .explain.ok b{color:var(--good)} .explain.no b{color:var(--bad)}
+
+  .submit-bar{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .muted-note{color:var(--muted);font-size:.84rem}
+
+  /* ---------- results ---------- */
+  .results{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:30px;margin-top:26px;display:none}
+  .results.show{display:block}
+  .results h2{font-family:var(--display);font-size:1.7rem;margin-bottom:4px}
+  .results .final{font-family:var(--mono);font-size:3rem;font-weight:600;color:var(--accent);margin:8px 0 4px}
+  .verdict{color:var(--muted);margin-bottom:18px}
+  .res-topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .res-t{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.85rem}
+  .res-t b{font-family:var(--mono)}
+
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;line-height:1.7}
+  .hidden{display:none !important}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <h1>Selection Test Practice</h1>
+      <p>MSc in Data Science &amp; AI · University of Moratuwa prep</p>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" id="btnChange">Request a question change</button>
+      <button class="btn" id="btnEdit">Edit questions</button>
+    </div>
+  </header>
+
+  <!-- START SCREEN -->
+  <section class="start" id="startScreen">
+    <div class="eyebrow">Question bank · <span id="qCount"></span> questions · <span id="tCount"></span> topics</div>
+    <h2>Sit the paper, watch your marks move.</h2>
+    <p>Two ways to practise: instant feedback while you learn, or full exam conditions against the clock. Your marks and per-topic breakdown update live in the score panel.</p>
+    <div class="modes">
+      <button class="mode" id="btnPractice">
+        <span class="tag">Practice mode</span>
+        <h3>Learn as you go</h3>
+        <p>Each answer is marked immediately with an explanation. No timer.</p>
+      </button>
+      <button class="mode" id="btnExam">
+        <span class="tag">Exam mode</span>
+        <h3>60-minute mock</h3>
+        <p>No feedback until you submit. Timer runs like the real test.</p>
+      </button>
+    </div>
+    <div class="best" id="bestLine"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="quiz-grid hidden" id="quizScreen">
+    <div id="qList">
+      <div id="questions"></div>
+      <div class="submit-bar">
+        <button class="btn primary" id="btnSubmit">Submit paper</button>
+        <button class="btn" id="btnRestart">Back to start</button>
+        <span class="muted-note" id="answeredNote"></span>
+      </div>
+      <div class="results" id="results">
+        <h2>Results</h2>
+        <div class="final" id="finalScore"></div>
+        <div class="verdict" id="verdict"></div>
+        <div class="res-topics" id="resTopics"></div>
+      </div>
+    </div>
+
+    <aside class="rail" aria-label="Live score">
+      <div>
+        <div class="score-lbl">Marks</div>
+        <div class="score-big"><span id="scoreNow">0</span><small> / <span id="scoreMax">0</span></small></div>
+      </div>
+      <div>
+        <div class="score-lbl">Time</div>
+        <div class="timer" id="timer">—</div>
+      </div>
+      <div class="topics" id="topicBars"></div>
+    </aside>
+  </section>
+
+  <footer>
+    Built for selection-test prep. To change or add questions: use <b>Edit questions</b> (edits <span style="font-family:var(--mono)">questions.js</span> on GitHub — the site redeploys automatically), or <b>Request a question change</b> to open a GitHub issue describing what you want.
+  </footer>
+</div>
+
+<script src="questions.js"></script>
+<script>
+// ================= CONFIG =================
+// After you create your GitHub repo, put its URL here, e.g.
+// const REPO = "https://github.com/yourusername/msc-quiz";
+const REPO = "";
+// ==========================================
+
+const $ = id => document.getElementById(id);
+const state = { mode:null, answers:{}, done:{}, timerId:null, remaining:3600, submitted:false };
+const topics = [...new Set(QUESTIONS.map(q=>q.topic))];
+
+$('qCount').textContent = QUESTIONS.length;
+$('tCount').textContent = topics.length;
+$('scoreMax').textContent = QUESTIONS.length;
+
+// best score (safe if storage unavailable)
+function getBest(){ try{ return localStorage.getItem('msc_best'); }catch(e){ return null; } }
+function setBest(v){ try{ const b=getBest(); if(b===null||+v>+b) localStorage.setItem('msc_best',v); }catch(e){} }
+(function(){ const b=getBest(); if(b!==null) $('bestLine').textContent = 'Best exam-mode score so far: '+b+' / '+QUESTIONS.length; })();
+
+// GitHub buttons
+$('btnChange').onclick = ()=>{
+  if(!REPO){ alert('Set the REPO constant at the top of the <script> in index.html to your GitHub repository URL first.'); return; }
+  const title = encodeURIComponent('Question change request');
+  const body = encodeURIComponent('Question number / topic:\n\nWhat to change (edit / replace / add / remove):\n\nNew question text (if any):\n\nOptions and correct answer:\n');
+  window.open(REPO.replace(/\/$/,'')+'/issues/new?title='+title+'&body='+body,'_blank');
+};
+$('btnEdit').onclick = ()=>{
+  if(!REPO){ alert('Set the REPO constant at the top of the <script> in index.html to your GitHub repository URL first.'); return; }
+  window.open(REPO.replace(/\/$/,'')+'/edit/main/questions.js','_blank');
+};
+
+// ---------- render ----------
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function renderQuestions(){
+  const box = $('questions'); box.innerHTML='';
+  QUESTIONS.forEach((q,i)=>{
+    const card = document.createElement('div');
+    card.className='qcard'; card.id='card'+i;
+    // split code blocks out of question text (lines after a blank line containing code-ish content)
+    let qHtml;
+    if(q.q.includes('\n\n')){
+      const [head,...rest]=q.q.split('\n\n');
+      qHtml = '<div class="q-text">'+esc(head)+'</div><div class="code-block">'+esc(rest.join('\n\n'))+'</div>';
+    } else {
+      qHtml = '<div class="q-text">'+esc(q.q)+'</div>';
+    }
+    let inner = '<div class="q-top"><span class="q-num">Q'+String(i+1).padStart(2,'0')+'</span><span class="q-topic">'+esc(q.topic)+'</span></div>'+qHtml;
+    if(q.type==='mcq'){
+      inner += '<div class="opts">'+q.options.map((o,oi)=>'<button class="opt" data-q="'+i+'" data-o="'+oi+'">'+esc(o)+'</button>').join('')+'</div>';
+    } else {
+      inner += '<div class="txt-row"><input class="txtin" id="in'+i+'" placeholder="Type your answer" autocomplete="off"><button class="btn" data-check="'+i+'">Answer</button></div>';
+    }
+    inner += '<div class="explain" id="ex'+i+'"></div>';
+    card.innerHTML=inner;
+    box.appendChild(card);
+  });
+
+  box.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>pickMcq(+b.dataset.q,+b.dataset.o)));
+  box.querySelectorAll('[data-check]').forEach(b=>b.addEventListener('click',()=>pickText(+b.dataset.check)));
+  box.querySelectorAll('.txtin').forEach(inp=>inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); pickText(+inp.id.slice(2)); }}));
+}
+
+function renderRail(){
+  $('topicBars').innerHTML = topics.map(t=>{
+    const total = QUESTIONS.filter(q=>q.topic===t).length;
+    return '<div class="t-row"><div class="t-name"><span>'+esc(t)+'</span><span id="tr-'+cssId(t)+'">0/'+total+'</span></div><div class="t-bar"><div class="t-fill" id="tf-'+cssId(t)+'"></div></div></div>';
+  }).join('');
+}
+function cssId(t){ return t.replace(/[^a-z0-9]/gi,'_'); }
+
+// ---------- answering ----------
+function pickMcq(qi,oi){
+  if(state.done[qi] || state.submitted) return;
+  state.answers[qi]=oi;
+  const card=$('card'+qi);
+  card.querySelectorAll('.opt').forEach(b=>b.classList.toggle('sel',+b.dataset.o===oi));
+  if(state.mode==='practice') grade(qi);
+  updateLive();
+}
+function pickText(qi){
+  if(state.done[qi] || state.submitted) return;
+  const v=$('in'+qi).value.trim();
+  if(!v) return;
+  state.answers[qi]=v;
+  if(state.mode==='practice') grade(qi);
+  else { $('in'+qi).style.borderColor='var(--accent)'; }
+  updateLive();
+}
+
+function isCorrect(qi){
+  const q=QUESTIONS[qi], a=state.answers[qi];
+  if(a===undefined) return false;
+  if(q.type==='mcq') return a===q.answer;
+  return q.accepted.some(x=>x.toLowerCase()===String(a).toLowerCase().trim());
+}
+
+function grade(qi){
+  const q=QUESTIONS[qi], card=$('card'+qi), ok=isCorrect(qi);
+  state.done[qi]=true;
+  card.classList.add(ok?'correct':'wrong');
+  if(q.type==='mcq'){
+    card.querySelectorAll('.opt').forEach(b=>{
+      b.disabled=true;
+      if(+b.dataset.o===q.answer) b.classList.add('right');
+      else if(+b.dataset.o===state.answers[qi] && !ok) b.classList.add('miss');
+    });
+  } else {
+    const inp=$('in'+qi); inp.disabled=true;
+    inp.style.borderColor = ok?'var(--good)':'var(--bad)';
+  }
+  const ex=$('ex'+qi);
+  ex.className='explain show '+(ok?'ok':'no');
+  ex.innerHTML='<b>'+(ok?'Correct':'Incorrect')+'</b> — '+esc(q.explain)+(!ok&&q.type==='text'?' (Expected: '+esc(q.accepted[0])+')':'');
+}
+
+// ---------- live score ----------
+function updateLive(){
+  const answered=Object.keys(state.answers).length;
+  $('answeredNote').textContent = answered+' of '+QUESTIONS.length+' answered';
+  let shownScore;
+  if(state.mode==='practice' || state.submitted){
+    shownScore = QUESTIONS.reduce((s,_,i)=>s+(state.done[i]&&isCorrect(i)?1:0),0);
+  } else {
+    shownScore = answered; // exam mode pre-submit: show progress, not correctness
+  }
+  $('scoreNow').textContent=shownScore;
+  $('scoreMax').textContent = (state.mode==='exam' && !state.submitted) ? QUESTIONS.length+' answered' : QUESTIONS.length;
+  topics.forEach(t=>{
+    const idxs=QUESTIONS.map((q,i)=>q.topic===t?i:-1).filter(i=>i>=0);
+    const val = (state.mode==='practice'||state.submitted)
+      ? idxs.filter(i=>state.done[i]&&isCorrect(i)).length
+      : idxs.filter(i=>state.answers[i]!==undefined).length;
+    $('tr-'+cssId(t)).textContent=val+'/'+idxs.length;
+    $('tf-'+cssId(t)).style.width=(100*val/idxs.length)+'%';
+  });
+}
+
+// ---------- timer ----------
+function startTimer(){
+  state.remaining=3600;
+  tick();
+  state.timerId=setInterval(()=>{ state.remaining--; tick(); if(state.remaining<=0){ clearInterval(state.timerId); submit(); } },1000);
+}
+function tick(){
+  const m=Math.floor(state.remaining/60), s=state.remaining%60;
+  const el=$('timer');
+  el.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  el.classList.toggle('low',state.remaining<300);
+}
+
+// ---------- flow ----------
+function start(mode){
+  state.mode=mode; state.answers={}; state.done={}; state.submitted=false;
+  $('startScreen').classList.add('hidden');
+  $('quizScreen').classList.remove('hidden');
+  $('results').classList.remove('show');
+  renderQuestions(); renderRail(); updateLive();
+  if(mode==='exam'){ startTimer(); } else { $('timer').textContent='—'; }
+  window.scrollTo({top:0});
+}
+
+function submit(){
+  if(state.submitted) return;
+  state.submitted=true;
+  if(state.timerId) clearInterval(state.timerId);
+  QUESTIONS.forEach((_,i)=>{ if(!state.done[i]) grade(i); });
+  updateLive();
+  const score=QUESTIONS.reduce((s,_,i)=>s+(isCorrect(i)?1:0),0);
+  const pct=Math.round(100*score/QUESTIONS.length);
+  $('finalScore').textContent=score+' / '+QUESTIONS.length+'  ('+pct+'%)';
+  $('verdict').textContent =
+    pct>=80 ? 'Strong — at this level you would rank well. Keep sharpening the weakest topic below.' :
+    pct>=60 ? 'Solid base — focus revision on the topics with the lowest bars.' :
+              'Early days — work topic by topic, starting with the lowest scores below.';
+  $('resTopics').innerHTML = topics.map(t=>{
+    const idxs=QUESTIONS.map((q,i)=>q.topic===t?i:-1).filter(i=>i>=0);
+    const v=idxs.filter(i=>isCorrect(i)).length;
+    return '<div class="res-t">'+esc(t)+'<br><b>'+v+' / '+idxs.length+'</b></div>';
+  }).join('');
+  $('results').classList.add('show');
+  if(state.mode==='exam') setBest(score);
+  $('results').scrollIntoView({behavior:'smooth'});
+}
+
+$('btnPractice').onclick=()=>start('practice');
+$('btnExam').onclick=()=>start('exam');
+$('btnSubmit').onclick=submit;
+$('btnRestart').onclick=()=>{
+  if(state.timerId) clearInterval(state.timerId);
+  $('quizScreen').classList.add('hidden');
+  $('startScreen').classList.remove('hidden');
+  const b=getBest(); if(b!==null) $('bestLine').textContent='Best exam-mode score so far: '+b+' / '+QUESTIONS.length;
+};
+</script>
+</body>
+</html>
