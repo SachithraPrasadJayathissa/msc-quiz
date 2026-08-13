@@ -48,6 +48,12 @@
   .start .eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
   .start h2{font-family:var(--display);font-size:clamp(1.9rem,4.5vw,2.7rem);font-weight:700;line-height:1.12;margin:10px 0 14px}
   .start p{color:var(--muted);margin-bottom:26px}
+  .paper-lbl{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
+  .papers{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .pbtn{border:1.5px solid var(--line);background:var(--card);border-radius:9px;padding:10px 18px;font-weight:600;font-size:.9rem;color:var(--ink);transition:border-color .12s, background .12s}
+  .pbtn:hover{border-color:var(--accent)}
+  .pbtn.active{border-color:var(--accent);background:var(--accent);color:#fff}
+  .pbtn .pb-best{display:block;font-family:var(--mono);font-size:.68rem;font-weight:500;opacity:.75;margin-top:2px}
   .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
   @media(max-width:600px){.modes{grid-template-columns:1fr}}
   .mode{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:22px;text-align:left;transition:border-color .15s, transform .1s}
@@ -138,9 +144,11 @@
 
   <!-- START SCREEN -->
   <section class="start" id="startScreen">
-    <div class="eyebrow">Question bank · <span id="qCount"></span> questions · <span id="tCount"></span> topics</div>
+    <div class="eyebrow">Question bank · <span id="qCount"></span> questions per paper · <span id="tCount"></span> topics</div>
     <h2>Sit the paper, watch your marks move.</h2>
-    <p>Two ways to practise: instant feedback while you learn, or full exam conditions against the clock. Your marks and per-topic breakdown update live in the score panel.</p>
+    <p>Pick a paper, then choose how to sit it: instant feedback while you learn, or full exam conditions against the clock. Your marks and per-topic breakdown update live in the score panel.</p>
+    <div class="paper-lbl">Choose your paper</div>
+    <div class="papers" id="paperPick"></div>
     <div class="modes">
       <button class="mode" id="btnPractice">
         <span class="tag">Practice mode</span>
@@ -196,21 +204,41 @@
 // ================= CONFIG =================
 // After you create your GitHub repo, put its URL here, e.g.
 // const REPO = "https://github.com/yourusername/msc-quiz";
-const REPO = "https://sachithraprasadjayathissa.github.io/msc-quiz/";
+const REPO = "";
 // ==========================================
 
 const $ = id => document.getElementById(id);
-const state = { mode:null, answers:{}, done:{}, timerId:null, remaining:3600, submitted:false };
-const topics = [...new Set(QUESTIONS.map(q=>q.topic))];
+const state = { paper:0, mode:null, answers:{}, done:{}, timerId:null, remaining:3600, submitted:false };
+let QUESTIONS = PAPERS[0].questions;
+let topics = [...new Set(QUESTIONS.map(q=>q.topic))];
 
 $('qCount').textContent = QUESTIONS.length;
 $('tCount').textContent = topics.length;
 $('scoreMax').textContent = QUESTIONS.length;
 
-// best score (safe if storage unavailable)
-function getBest(){ try{ return localStorage.getItem('msc_best'); }catch(e){ return null; } }
-function setBest(v){ try{ const b=getBest(); if(b===null||+v>+b) localStorage.setItem('msc_best',v); }catch(e){} }
-(function(){ const b=getBest(); if(b!==null) $('bestLine').textContent = 'Best exam-mode score so far: '+b+' / '+QUESTIONS.length; })();
+// best score per paper (safe if storage unavailable)
+function getBest(p){ try{ return localStorage.getItem('msc_best_p'+p); }catch(e){ return null; } }
+function setBest(p,v){ try{ const b=getBest(p); if(b===null||+v>+b) localStorage.setItem('msc_best_p'+p,v); }catch(e){} }
+
+function selectPaper(idx){
+  state.paper = idx;
+  QUESTIONS = PAPERS[idx].questions;
+  topics = [...new Set(QUESTIONS.map(q=>q.topic))];
+  $('qCount').textContent = QUESTIONS.length;
+  $('tCount').textContent = topics.length;
+  document.querySelectorAll('.pbtn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  const b = getBest(idx);
+  $('bestLine').textContent = b!==null ? 'Best exam-mode score on '+PAPERS[idx].name+': '+b+' / '+QUESTIONS.length : '';
+}
+
+(function renderPapers(){
+  $('paperPick').innerHTML = PAPERS.map((p,i)=>{
+    const b = getBest(i);
+    return '<button class="pbtn" data-p="'+i+'">'+p.name+(b!==null?'<span class="pb-best">best '+b+'/'+p.questions.length+'</span>':'')+'</button>';
+  }).join('');
+  document.querySelectorAll('.pbtn').forEach(b=>b.addEventListener('click',()=>selectPaper(+b.dataset.p)));
+  selectPaper(0);
+})();
 
 // GitHub buttons
 $('btnChange').onclick = ()=>{
@@ -347,6 +375,7 @@ function tick(){
 // ---------- flow ----------
 function start(mode){
   state.mode=mode; state.answers={}; state.done={}; state.submitted=false;
+  document.querySelector('.brand p').textContent = PAPERS[state.paper].name + ' · ' + (mode==='exam'?'Exam mode':'Practice mode') + ' · MSc DS&AI prep';
   $('startScreen').classList.add('hidden');
   $('quizScreen').classList.remove('hidden');
   $('results').classList.remove('show');
@@ -374,7 +403,7 @@ function submit(){
     return '<div class="res-t">'+esc(t)+'<br><b>'+v+' / '+idxs.length+'</b></div>';
   }).join('');
   $('results').classList.add('show');
-  if(state.mode==='exam') setBest(score);
+  if(state.mode==='exam') setBest(state.paper, score);
   $('results').scrollIntoView({behavior:'smooth'});
 }
 
@@ -385,7 +414,12 @@ $('btnRestart').onclick=()=>{
   if(state.timerId) clearInterval(state.timerId);
   $('quizScreen').classList.add('hidden');
   $('startScreen').classList.remove('hidden');
-  const b=getBest(); if(b!==null) $('bestLine').textContent='Best exam-mode score so far: '+b+' / '+QUESTIONS.length;
+  // refresh best-score chips on the paper buttons
+  document.querySelectorAll('.pbtn').forEach((btn,i)=>{
+    const b=getBest(i);
+    btn.innerHTML = PAPERS[i].name + (b!==null?'<span class="pb-best">best '+b+'/'+PAPERS[i].questions.length+'</span>':'');
+  });
+  selectPaper(state.paper);
 };
 </script>
 </body>

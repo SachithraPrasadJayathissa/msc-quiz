@@ -1,6 +1,6 @@
 # MSc DS&AI Selection Test — Practice Platform
 
-A self-contained quiz site: answer questions, watch your marks update live, sit a timed 60-minute mock, and edit the question bank straight from GitHub.
+A self-contained quiz site with **3 papers of 40 questions each**: answer questions, watch your marks update live, sit a timed 60-minute mock per paper, and edit the question bank straight from GitHub.
 
 ## Deploy to GitHub Pages (5 minutes)
 
@@ -26,7 +26,14 @@ A self-contained quiz site: answer questions, watch your marks update live, sit 
 
 ## Question format
 
+`questions.js` contains `PAPERS`, an array of papers, each with a name and a `questions` list:
+
 ```js
+const PAPERS = [
+  { name: "Paper 1", questions: [ /* 40 questions */ ] },
+  { name: "Paper 2", questions: [ /* ... */ ] },
+];
+
 // Multiple choice
 { topic: "DSA", type: "mcq",
   q: "Question text",
@@ -40,6 +47,8 @@ A self-contained quiz site: answer questions, watch your marks update live, sit 
   accepted: ["42", "forty two"], // any case-insensitive match counts
   explain: "Working shown here" }
 ```
+
+You can add a fourth paper by appending another `{ name, questions }` object — the site picks it up automatically.
 
 ## Modes
 
