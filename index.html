@@ -54,8 +54,12 @@
   .pbtn:hover{border-color:var(--accent)}
   .pbtn.active{border-color:var(--accent);background:var(--accent);color:#fff}
   .pbtn .pb-best{display:block;font-family:var(--mono);font-size:.68rem;font-weight:500;opacity:.75;margin-top:2px}
-  .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
-  @media(max-width:600px){.modes{grid-template-columns:1fr}}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+  @media(max-width:720px){.modes{grid-template-columns:1fr}}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:.8rem;font-weight:600;color:var(--ink);font-family:var(--mono)}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .mode{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:22px;text-align:left;transition:border-color .15s, transform .1s}
   .mode:hover{border-color:var(--accent);transform:translateY(-2px)}
   .mode h3{font-size:1.05rem;margin-bottom:6px}
@@ -150,6 +154,11 @@
     <div class="paper-lbl">Choose your paper</div>
     <div class="papers" id="paperPick"></div>
     <div class="modes">
+      <button class="mode" id="btnStudy">
+        <span class="tag">Study mode</span>
+        <h3>Read with answers</h3>
+        <p>Every question shown with its answer and explanation. Filter by topic — ideal for topics you're new to like ML or Networking.</p>
+      </button>
       <button class="mode" id="btnPractice">
         <span class="tag">Practice mode</span>
         <h3>Learn as you go</h3>
@@ -167,6 +176,7 @@
   <!-- QUIZ -->
   <section class="quiz-grid hidden" id="quizScreen">
     <div id="qList">
+      <div class="filters hidden" id="filterBar"></div>
       <div id="questions"></div>
       <div class="submit-bar">
         <button class="btn primary" id="btnSubmit">Submit paper</button>
@@ -199,7 +209,7 @@
   </footer>
 </div>
 
-<script src="questions.js?v=2"></script>
+<script src="questions.js?v=3"></script>
 <script>
 // ================= CONFIG =================
 // Your GitHub repository URL (used by the Edit / Request-change buttons).
@@ -294,7 +304,7 @@ function cssId(t){ return t.replace(/[^a-z0-9]/gi,'_'); }
 
 // ---------- answering ----------
 function pickMcq(qi,oi){
-  if(state.done[qi] || state.submitted) return;
+  if(state.done[qi] || state.submitted || state.mode==='study') return;
   state.answers[qi]=oi;
   const card=$('card'+qi);
   card.querySelectorAll('.opt').forEach(b=>b.classList.toggle('sel',+b.dataset.o===oi));
@@ -373,13 +383,58 @@ function tick(){
 }
 
 // ---------- flow ----------
+function revealAll(){
+  QUESTIONS.forEach((q,i)=>{
+    const card=$('card'+i);
+    if(q.type==='mcq'){
+      card.querySelectorAll('.opt').forEach(b=>{
+        b.disabled=true;
+        if(+b.dataset.o===q.answer) b.classList.add('right');
+      });
+    } else {
+      const inp=$('in'+i);
+      inp.value=q.accepted[0]; inp.disabled=true;
+      inp.style.borderColor='var(--good)';
+      inp.nextElementSibling.classList.add('hidden');
+    }
+    const ex=$('ex'+i);
+    ex.className='explain show ok';
+    ex.innerHTML='<b>Answer</b> — '+esc(q.explain);
+  });
+}
+
+function renderFilters(){
+  const bar=$('filterBar');
+  bar.innerHTML='<button class="chip on" data-t="__all">All</button>'+topics.map(t=>'<button class="chip" data-t="'+esc(t)+'">'+esc(t)+'</button>').join('');
+  bar.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+    bar.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    const t=c.dataset.t;
+    QUESTIONS.forEach((q,i)=>{
+      $('card'+i).classList.toggle('hidden', t!=='__all' && q.topic!==t);
+    });
+    window.scrollTo({top:0});
+  }));
+}
+
 function start(mode){
   state.mode=mode; state.answers={}; state.done={}; state.submitted=false;
-  document.querySelector('.brand p').textContent = PAPERS[state.paper].name + ' · ' + (mode==='exam'?'Exam mode':'Practice mode') + ' · MSc DS&AI prep';
+  document.querySelector('.brand p').textContent = PAPERS[state.paper].name + ' · ' + (mode==='exam'?'Exam mode':mode==='practice'?'Practice mode':'Study mode') + ' · MSc DS&AI prep';
   $('startScreen').classList.add('hidden');
   $('quizScreen').classList.remove('hidden');
   $('results').classList.remove('show');
-  renderQuestions(); renderRail(); updateLive();
+  renderQuestions(); renderRail();
+  const rail=document.querySelector('.rail'), sbar=document.querySelector('.submit-bar');
+  if(mode==='study'){
+    revealAll(); renderFilters();
+    $('filterBar').classList.remove('hidden');
+    rail.classList.add('hidden'); sbar.querySelector('#btnSubmit').classList.add('hidden');
+    $('answeredNote').textContent = QUESTIONS.length+' questions — answers shown. Use the topic chips to focus on one area.';
+  } else {
+    $('filterBar').classList.add('hidden');
+    rail.classList.remove('hidden'); $('btnSubmit').classList.remove('hidden');
+    updateLive();
+  }
   if(mode==='exam'){ startTimer(); } else { $('timer').textContent='—'; }
   window.scrollTo({top:0});
 }
@@ -407,6 +462,7 @@ function submit(){
   $('results').scrollIntoView({behavior:'smooth'});
 }
 
+$('btnStudy').onclick=()=>start('study');
 $('btnPractice').onclick=()=>start('practice');
 $('btnExam').onclick=()=>start('exam');
 $('btnSubmit').onclick=submit;
