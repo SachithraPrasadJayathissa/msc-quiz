@@ -56,6 +56,18 @@
   .pbtn .pb-best{display:block;font-family:var(--mono);font-size:.68rem;font-weight:500;opacity:.75;margin-top:2px}
   .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
   @media(max-width:720px){.modes{grid-template-columns:1fr}}
+  .ai{padding-top:30px;max-width:720px}
+  .ai-title{font-family:var(--display);font-size:1.7rem;margin-bottom:8px}
+  .ai-form{display:flex;flex-direction:column;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:22px}
+  .ai-form label{font-size:.82rem;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+  .ai-form select{border:1.5px solid var(--line);border-radius:9px;padding:10px 12px;font-size:.92rem;font-family:var(--body);background:var(--card);color:var(--ink)}
+  .ai-msgs{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px;min-height:340px;max-height:60vh;overflow-y:auto;margin-bottom:12px}
+  .msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:.92rem;white-space:pre-wrap;line-height:1.5}
+  .msg.ai{background:var(--accent-soft);border:1px solid var(--line);align-self:flex-start}
+  .msg.me{background:var(--ink);color:#fff;align-self:flex-end}
+  .msg.sys{background:var(--bad-soft);border:1px solid var(--bad);align-self:stretch;font-size:.82rem}
+  .msg.wait{color:var(--muted);font-family:var(--mono);font-size:.8rem;background:none;border:none}
+  .ai-inrow{display:flex;gap:8px}
   .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
   .chip{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:.8rem;font-weight:600;color:var(--ink);font-family:var(--mono)}
   .chip:hover{border-color:var(--accent)}
@@ -141,6 +153,7 @@
       <p>MSc in Data Science &amp; AI · University of Moratuwa prep</p>
     </div>
     <div class="hdr-actions">
+      <button class="btn primary" id="btnAI">AI Interviewer</button>
       <button class="btn" id="btnChange">Request a question change</button>
       <button class="btn" id="btnEdit">Edit questions</button>
     </div>
@@ -204,12 +217,49 @@
     </aside>
   </section>
 
+  <!-- AI INTERVIEWER -->
+  <section class="ai hidden" id="aiScreen">
+    <div class="ai-setup" id="aiSetup">
+      <h2 class="ai-title">AI role-play</h2>
+      <p class="muted-note" style="margin-bottom:16px">Practise the 5–10 minute selection interview, or get concepts explained. Uses your own free API key — it stays in this browser only and is <b>never</b> saved to GitHub. Get a free key from <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai</a> or <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a>.</p>
+      <div class="ai-form">
+        <label>Role play
+          <select id="aiPersona">
+            <option value="interviewer">Selection interview panel (mock interview)</option>
+            <option value="tutor">Friendly tutor (explains ML / stats / CS concepts)</option>
+          </select>
+        </label>
+        <label>Provider
+          <select id="aiProvider">
+            <option value="openrouter">OpenRouter (has free models)</option>
+            <option value="groq">Groq (free tier)</option>
+            <option value="deepseek">DeepSeek (paid, cheap)</option>
+          </select>
+        </label>
+        <label>Model <input id="aiModel" class="txtin" spellcheck="false"></label>
+        <label>API key <input id="aiKey" class="txtin" type="password" placeholder="sk-..." spellcheck="false"></label>
+        <div class="submit-bar" style="margin-top:6px">
+          <button class="btn primary" id="aiStart">Start session</button>
+          <button class="btn" id="aiBack1">Back</button>
+        </div>
+      </div>
+    </div>
+    <div class="ai-chat hidden" id="aiChat">
+      <div class="ai-msgs" id="aiMsgs"></div>
+      <div class="ai-inrow">
+        <input class="txtin" id="aiInput" placeholder="Type your reply…" autocomplete="off">
+        <button class="btn primary" id="aiSend">Send</button>
+        <button class="btn" id="aiBack2">End</button>
+      </div>
+    </div>
+  </section>
+
   <footer>
     Built for selection-test prep. To change or add questions: use <b>Edit questions</b> (edits <span style="font-family:var(--mono)">questions.js</span> on GitHub — the site redeploys automatically), or <b>Request a question change</b> to open a GitHub issue describing what you want.
   </footer>
 </div>
 
-<script src="questions.js?v=3"></script>
+<script src="questions.js?v=4"></script>
 <script>
 // ================= CONFIG =================
 // Your GitHub repository URL (used by the Edit / Request-change buttons).
@@ -464,6 +514,92 @@ function submit(){
 
 $('btnStudy').onclick=()=>start('study');
 $('btnPractice').onclick=()=>start('practice');
+
+// ================= AI ROLE-PLAY =================
+const AI_PROVIDERS = {
+  openrouter: { base:"https://openrouter.ai/api/v1", model:"deepseek/deepseek-chat-v3-0324:free" },
+  groq:       { base:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile" },
+  deepseek:   { base:"https://api.deepseek.com/v1", model:"deepseek-chat" }
+};
+const AI_PERSONAS = {
+  interviewer: "You are a two-member academic interview panel at the Department of Computer Science & Engineering, University of Moratuwa, conducting a 5-10 minute selection interview for the MSc in Data Science & Artificial Intelligence. The candidate is a working software engineer. Conduct a realistic but encouraging interview: ask ONE question at a time and wait for the answer. Cover: their background and current work, why they want this MSc, how they'll balance study with work, one or two simple technical questions (e.g. explain a project, or a basic data/ML concept), and their research interests. Keep your messages short like real spoken questions. After about 6-8 exchanges, end the interview and give honest, specific feedback: what was strong, what to improve, and a rating out of 10.",
+  tutor: "You are a friendly, patient tutor helping a working software engineer prepare for an MSc Data Science & AI selection test. They are strong in programming, databases and backend engineering, but have NOT studied mathematics beyond school level - so explain any math from first principles, avoid heavy notation, use small concrete numeric examples and programming analogies where possible. Keep answers short and check understanding with a small question at the end."
+};
+let aiHist = [];
+
+function aiCfg(){ return AI_PROVIDERS[$('aiProvider').value]; }
+$('aiProvider').addEventListener('change',()=>{ $('aiModel').value = aiCfg().model; });
+$('aiModel').value = AI_PROVIDERS.openrouter.model;
+try{ const k=localStorage.getItem('ai_key'); if(k) $('aiKey').value=k; }catch(e){}
+
+$('btnAI').onclick=()=>{
+  $('startScreen').classList.add('hidden');
+  $('quizScreen').classList.add('hidden');
+  if(state.timerId) clearInterval(state.timerId);
+  $('aiScreen').classList.remove('hidden');
+  $('aiSetup').classList.remove('hidden');
+  $('aiChat').classList.add('hidden');
+};
+function aiExit(){
+  $('aiScreen').classList.add('hidden');
+  $('startScreen').classList.remove('hidden');
+  aiHist=[];
+}
+$('aiBack1').onclick=aiExit;
+$('aiBack2').onclick=aiExit;
+
+function aiMsg(cls,text){
+  const d=document.createElement('div');
+  d.className='msg '+cls; d.textContent=text;
+  $('aiMsgs').appendChild(d);
+  $('aiMsgs').scrollTop=$('aiMsgs').scrollHeight;
+  return d;
+}
+
+async function aiCall(){
+  const cfg=aiCfg(), key=$('aiKey').value.trim(), model=$('aiModel').value.trim()||cfg.model;
+  const waiting=aiMsg('wait','thinking…');
+  try{
+    const res=await fetch(cfg.base+'/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:model,messages:aiHist,max_tokens:500,temperature:0.8})
+    });
+    const data=await res.json();
+    waiting.remove();
+    if(!res.ok){ aiMsg('sys','API error '+res.status+': '+(data.error?.message||JSON.stringify(data).slice(0,200))); return; }
+    const reply=data.choices?.[0]?.message?.content?.trim();
+    if(!reply){ aiMsg('sys','Empty response from the model.'); return; }
+    aiHist.push({role:'assistant',content:reply});
+    aiMsg('ai',reply);
+  }catch(err){
+    waiting.remove();
+    aiMsg('sys','Request failed: '+err.message+'. Check your key, internet connection, or try another provider.');
+  }
+}
+
+$('aiStart').onclick=async ()=>{
+  const key=$('aiKey').value.trim();
+  if(!key){ alert('Paste your API key first (free from openrouter.ai or console.groq.com). It stays in your browser only.'); return; }
+  try{ localStorage.setItem('ai_key',key); }catch(e){}
+  $('aiSetup').classList.add('hidden');
+  $('aiChat').classList.remove('hidden');
+  $('aiMsgs').innerHTML='';
+  aiHist=[{role:'system',content:AI_PERSONAS[$('aiPersona').value]},
+          {role:'user',content: $('aiPersona').value==='interviewer' ? 'Hello, I am ready for the interview.' : 'Hi! I would like to learn. Where should we start?'}];
+  await aiCall();
+};
+
+async function aiSendMsg(){
+  const v=$('aiInput').value.trim();
+  if(!v) return;
+  $('aiInput').value='';
+  aiHist.push({role:'user',content:v});
+  aiMsg('me',v);
+  await aiCall();
+}
+$('aiSend').onclick=aiSendMsg;
+$('aiInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); aiSendMsg(); }});
 $('btnExam').onclick=()=>start('exam');
 $('btnSubmit').onclick=submit;
 $('btnRestart').onclick=()=>{
