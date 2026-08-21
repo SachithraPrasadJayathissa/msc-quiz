@@ -493,5 +493,63 @@ questions: [
 { topic:"General", type:"text", q:"In which year did the Second World War end?", accepted:["1945"], explain:"1945. It began in 1939. The United Nations was founded that same year, in the war's aftermath." },
 { topic:"General", type:"mcq", q:"What does 'www' commonly precede in a web address?", options:["The protocol","The domain name","The file extension","The port number"], answer:1, explain:"It is a subdomain placed before the domain name, e.g. www.example.com. The protocol (https://) comes first, and modern sites often work fine without the www prefix at all." }
 ]
+},
+{
+name: "Paper 10 — Python Output",
+questions: [
+// ---------- Arithmetic & operators ----------
+{ topic:"Python", type:"mcq", q:"print(10 / 3)", options:["3","3.33","3.3333333333333335","Error"], answer:2, explain:"In Python 3, / always gives a float — and floating point can't represent 10/3 exactly, so you get the long decimal. Use // for integer division." },
+{ topic:"Python", type:"mcq", q:"print(10 // 3)", options:["3","3.33","4","3.0"], answer:0, explain:"// is floor division on two ints → int result 3. Note 10.0 // 3 would give 3.0 (a float)." },
+{ topic:"Python", type:"mcq", q:"print(-7 // 2)", options:["-3","-4","-3.5","3"], answer:1, explain:"A classic trap. Floor division rounds DOWN (toward negative infinity), not toward zero. -3.5 floors to -4, not -3." },
+{ topic:"Python", type:"mcq", q:"print(2 ** 3 ** 2)", options:["64","512","81","12"], answer:1, explain:"** is RIGHT-associative, so it is 2 ** (3 ** 2) = 2 ** 9 = 512. Left-to-right would give (2**3)**2 = 64 — the trap answer." },
+{ topic:"Python", type:"mcq", q:"print(9 ** 0.5)", options:["3","3.0","4.5","81"], answer:1, explain:"A fractional exponent gives a float, so 3.0 not 3. The value is right but the TYPE is what's being tested." },
+{ topic:"Python", type:"mcq", q:"print(True + True)", options:["True","2","1","TypeError"], answer:1, explain:"bool is a subclass of int in Python: True == 1, False == 0. So True + True = 2. This is why sum() works on a list of booleans to count them." },
+{ topic:"Python", type:"mcq", q:"print(isinstance(True, int))", options:["True","False","TypeError","None"], answer:0, explain:"Confirms the same point — bool inherits from int, so True really is an int as far as isinstance is concerned." },
+{ topic:"Python", type:"mcq", q:"print(0.1 + 0.2 == 0.3)", options:["True","False","0.3","Error"], answer:1, explain:"Floating-point binary can't represent 0.1 or 0.2 exactly; 0.1 + 0.2 is actually 0.30000000000000004. Never compare floats with == — use abs(a - b) < tiny_value instead." },
+{ topic:"Python", type:"mcq", q:"print(3 == 3.0)", options:["True","False","TypeError","3"], answer:0, explain:"== compares VALUE across numeric types, so int 3 equals float 3.0. (But 3 is 3.0 would be False — 'is' compares identity, not value.)" },
+{ topic:"Python", type:"mcq", q:"print(round(2.5), round(3.5))", options:["3 4","2 4","3 3","2 3"], answer:1, explain:"Python 3 uses BANKER'S ROUNDING — exact .5 values round to the nearest EVEN number. So 2.5 → 2 but 3.5 → 4. Surprising, and a favourite exam question." },
+// ---------- Strings ----------
+{ topic:"Python", type:"mcq", q:"print('abc' * 2)", options:["abcabc","abc2","Error","abc abc"], answer:0, explain:"* repeats a sequence. Similarly [0] * 3 gives [0, 0, 0]." },
+{ topic:"Python", type:"mcq", q:"s = 'Python'\nprint(s[::-1])", options:["Python","nohtyP","Pytho","hton"], answer:1, explain:"[start:stop:step] with step -1 walks backwards → reverses the string. The standard Python reversal idiom." },
+{ topic:"Python", type:"mcq", q:"s = 'Python'\nprint(s[1:4])", options:["Pyth","ytho","yth","yt"], answer:2, explain:"Index 1 up to but NOT including index 4 → characters at 1, 2, 3 = 'yth'. Exclusive end index is the thing to remember." },
+{ topic:"Python", type:"mcq", q:"print('5' + '5')", options:["10","55","'55'","TypeError"], answer:1, explain:"+ on two strings concatenates → 55 (as text). print() shows it without quotes. To add numerically you'd need int('5') + int('5') = 10." },
+{ topic:"Python", type:"mcq", q:"a = 'hello'\nprint(a.upper(), a)", options:["HELLO HELLO","HELLO hello","hello hello","hello HELLO"], answer:1, explain:"Strings are IMMUTABLE — .upper() returns a new string and leaves the original untouched. To keep it you must write a = a.upper()." },
+{ topic:"Python", type:"mcq", q:"print('Hello'.replace('l', 'L'))", options:["HeLlo","HeLLo","Hello","HELLO"], answer:1, explain:"replace() changes ALL occurrences by default, not just the first — both l's become L." },
+{ topic:"Python", type:"mcq", q:"print('a,b,c'.split(','))", options:["['a', 'b', 'c']","'a b c'","['abc']","('a','b','c')"], answer:0, explain:"split() returns a LIST. Its opposite is join: ','.join(['a','b','c']) gives back 'a,b,c'." },
+// ---------- Lists & mutability ----------
+{ topic:"Python", type:"mcq", q:"x = [1, 2, 3]\ny = x\ny.append(4)\nprint(len(x))", options:["3","4","2","Error"], answer:1, explain:"y = x copies the REFERENCE, not the list — both names point to the same object, so appending through y changes x too. Use y = x.copy() or y = x[:] for an independent copy." },
+{ topic:"Python", type:"mcq", q:"l = [1,2,3]\nl2 = l.copy()\nl2.append(4)\nprint(len(l), len(l2))", options:["4 4","3 4","3 3","4 3"], answer:1, explain:"The contrast with the previous question: .copy() makes a real (shallow) copy, so the original stays at 3." },
+{ topic:"Python", type:"mcq", q:"def f(x, lst=[]):\n    lst.append(x)\n    return lst\nprint(f(1))\nprint(f(2))", options:["[1] then [2]","[1] then [1, 2]","[1,2] then [1,2]","Error"], answer:1, explain:"THE MUTABLE DEFAULT ARGUMENT TRAP. The default list is created ONCE when the function is defined and reused across calls, so it accumulates. The fix: use lst=None, then lst = [] if lst is None inside." },
+{ topic:"Python", type:"mcq", q:"x = [[0]*2]*2\nx[0][0] = 5\nprint(x)", options:["[[5, 0], [0, 0]]","[[5, 0], [5, 0]]","[[5, 5], [0, 0]]","Error"], answer:1, explain:"Another aliasing trap: [inner]*2 makes two references to the SAME inner list, so changing one changes both. Build 2D lists with a comprehension: [[0]*2 for _ in range(2)]." },
+{ topic:"Python", type:"mcq", q:"a = [1,2,3]\nb = [1,2,3]\nprint(a == b, a is b)", options:["True True","True False","False False","False True"], answer:1, explain:"== compares CONTENTS (equal), 'is' compares IDENTITY — whether they're the same object in memory (they're not, they're two separate lists). Very commonly asked." },
+{ topic:"Python", type:"mcq", q:"l = [1,2,3,4,5]\nprint(l[-2])", options:["2","4","5","Error"], answer:1, explain:"Negative indices count from the end: -1 is the last (5), -2 is second-last (4)." },
+{ topic:"Python", type:"mcq", q:"l = [1,2,3,4,5]\nprint(l[1:4:2])", options:["[2, 3, 4]","[2, 4]","[1, 3]","[2, 3]"], answer:1, explain:"Start at index 1, stop before 4, step 2 → indices 1 and 3 → values 2 and 4." },
+{ topic:"Python", type:"mcq", q:"print([1,2] + [3,4])", options:["[4, 6]","[1, 2, 3, 4]","[[1,2],[3,4]]","Error"], answer:1, explain:"+ concatenates lists, it does not add element-wise. (NumPy arrays DO add element-wise — a common source of confusion when moving into data science.)" },
+{ topic:"Python", type:"mcq", q:"print(len([1, [2, 3], 4]))", options:["3","4","2","5"], answer:0, explain:"len() counts TOP-LEVEL elements only. The nested list [2,3] counts as one item." },
+{ topic:"Python", type:"mcq", q:"print(sorted([3,1,2], reverse=True))", options:["[1, 2, 3]","[3, 2, 1]","[3, 1, 2]","None"], answer:1, explain:"sorted() RETURNS a new sorted list. Note list.sort() sorts in place and returns None — printing it would show None." },
+// ---------- Comprehensions, loops, range ----------
+{ topic:"Python", type:"mcq", q:"print([x*x for x in range(4)])", options:["[1, 4, 9, 16]","[0, 1, 4, 9]","[0, 1, 2, 3]","[1, 2, 3, 4]"], answer:1, explain:"range(4) yields 0,1,2,3 (starts at 0, excludes 4) → squares 0, 1, 4, 9." },
+{ topic:"Python", type:"mcq", q:"print(list(range(2, 10, 3)))", options:["[2, 5, 8]","[2, 4, 6, 8]","[3, 6, 9]","[2, 5, 8, 11]"], answer:0, explain:"Start 2, step 3, stop BEFORE 10 → 2, 5, 8. (11 would exceed the stop.)" },
+{ topic:"Python", type:"mcq", q:"for i in range(3):\n    pass\nprint(i)", options:["0","2","3","NameError"], answer:1, explain:"Unlike many languages, the loop variable SURVIVES after the loop in Python, holding its last value (2). It would raise NameError only if the loop never ran." },
+{ topic:"Python", type:"mcq", q:"x = 'abc'\nprint(list(enumerate(x))[1])", options:["('b', 1)","(1, 'b')","'b'","1"], answer:1, explain:"enumerate gives (index, value) pairs in that order → (1, 'b'). Used as: for i, ch in enumerate(x)." },
+{ topic:"Python", type:"mcq", q:"print(list(zip([1,2],[3,4])))", options:["[(1, 3), (2, 4)]","[(1, 2), (3, 4)]","[1, 2, 3, 4]","[(3, 1), (4, 2)]"], answer:0, explain:"zip pairs items by POSITION across the iterables. If lengths differ, it stops at the shortest." },
+// ---------- Scope & functions ----------
+{ topic:"Python", type:"mcq", q:"x = 10\ndef f():\n    x = 5\nf()\nprint(x)", options:["5","10","None","UnboundLocalError"], answer:1, explain:"Assigning inside a function creates a NEW LOCAL variable that shadows the global. The global x is untouched. You'd need the 'global x' keyword to change it." },
+{ topic:"Python", type:"mcq", q:"def f(*args):\n    return len(args)\nprint(f(1, 2, 3))", options:["1","3","0","TypeError"], answer:1, explain:"*args collects positional arguments into a tuple → (1,2,3), length 3. Similarly **kwargs collects keyword arguments into a dict." },
+{ topic:"Python", type:"mcq", q:"x = 5\nprint(x if x > 3 else 0)", options:["5","0","True","Error"], answer:0, explain:"Python's conditional (ternary) expression reads value_if_true if condition else value_if_false. Since 5 > 3, it gives 5." },
+// ---------- Truthiness & types ----------
+{ topic:"Python", type:"mcq", q:"print(bool([]), bool([0]), bool(''), bool('0'))", options:["False False False False","False True False True","True True False False","False True True True"], answer:1, explain:"EMPTY containers are falsy; NON-EMPTY are truthy regardless of contents. So [0] is True (it has one item) and '0' is True (a one-character string). Empty [] and '' are False." },
+{ topic:"Python", type:"mcq", q:"print(type(3/1))", options:["<class 'int'>","<class 'float'>","<class 'number'>","3"], answer:1, explain:"In Python 3, / ALWAYS returns a float, even when the division is exact. 3/1 is 3.0, not 3." },
+// ---------- Dicts, sets, tuples ----------
+{ topic:"Python", type:"mcq", q:"d = {'a':1, 'b':2}\nprint(d.get('c', 'none'))", options:["KeyError","None","none","c"], answer:2, explain:".get() returns the default instead of raising KeyError when a key is missing — unlike d['c'], which would crash. Handy for safe lookups." },
+{ topic:"Python", type:"mcq", q:"d = {'a':1}\nd['b'] = 2\nprint(list(d.keys()))", options:["['a', 'b']","['b', 'a']","['a']","{'a','b'}"], answer:0, explain:"Since Python 3.7, dicts preserve INSERTION ORDER, so 'a' comes first. In older versions the order was arbitrary." },
+{ topic:"Python", type:"mcq", q:"print(set([1, 2, 2, 3, 3, 3]))", options:["{1, 2, 2, 3, 3, 3}","{1, 2, 3}","[1, 2, 3]","{3}"], answer:1, explain:"Sets store unique values only — duplicates vanish. This is the standard one-line way to deduplicate a list: list(set(mylist))." },
+{ topic:"Python", type:"mcq", q:"s = {1, 2, 3}\ns.add(2)\nprint(len(s))", options:["3","4","2","Error"], answer:0, explain:"Adding a value already present does nothing — sets can't hold duplicates. No error is raised." },
+{ topic:"Python", type:"mcq", q:"t = (1, 2, 3)\nprint(len(t))", options:["1","3","TypeError","(1,2,3)"], answer:1, explain:"Tuples support len() like lists. The difference is that tuples are IMMUTABLE — t[0] = 9 would raise TypeError." },
+// ---------- Built-ins & exceptions ----------
+{ topic:"Python", type:"mcq", q:"print(abs(-5), round(3.7))", options:["-5 3","5 4","5 3","-5 4"], answer:1, explain:"abs(-5) = 5; round(3.7) = 4 (normal rounding — banker's rounding only kicks in on exact .5 values)." },
+{ topic:"Python", type:"mcq", q:"try:\n    print(1/0)\nexcept ZeroDivisionError:\n    print('error')", options:["0","inf","error","ZeroDivisionError traceback"], answer:2, explain:"1/0 raises ZeroDivisionError, which the except block catches, so 'error' prints and the program continues normally instead of crashing." },
+{ topic:"Python", type:"mcq", q:"print(int('10') + int('20'))", options:["1020","30","'30'","TypeError"], answer:1, explain:"int() converts the strings to numbers first, so this adds → 30. Without int(), '10' + '20' would concatenate to '1020'." }
+]
 }
 ];
